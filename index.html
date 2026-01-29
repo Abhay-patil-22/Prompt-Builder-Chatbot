@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Prompt Builder Chatbot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- CSS LINK -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- PROMPT BUILDER -->
+    <div class="card">
+      <h2>Prompt Builder</h2>
+
+      <label>Role</label>
+      <input id="role" placeholder="Frontend Developer" />
+
+      <label>Task</label>
+      <input id="task" placeholder="Explain" />
+
+      <label>Topic</label>
+      <input id="topic" placeholder="JavaScript Closures" />
+
+      <label>Style</label>
+      <select id="style">
+        <option>Simple</option>
+        <option>Professional</option>
+        <option>Interview</option>
+      </select>
+
+      <label>Constraints</label>
+      <textarea id="constraints" placeholder="Under 150 words"></textarea>
+
+      <button onclick="buildPrompt()">Generate Prompt</button>
+
+      <h3>Generated Prompt</h3>
+      <pre id="promptOutput"></pre>
+
+      <button onclick="sendToChat()">Send to Chat</button>
+    </div>
+
+    <!-- CHATBOT -->
+    <div class="card">
+      <h2>Chatbot</h2>
+
+      <div class="modes">
+        <button onclick="setMode('beginner')">Beginner</button>
+        <button onclick="setMode('interview')">Interview</button>
+        <button onclick="setMode('quiz')">Quiz</button>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <div class="typing" id="typing">Bot is typing...</div>
+
+      <div class="quick-replies" id="quickReplies"></div>
+    </div>
+
+  </div>
+
+  <!-- JS (inline for now) -->
+  <script>
+    const botState = {
+      mode: "beginner",
+      history: [],
+      score: 0
+    };
+
+    function buildPrompt() {
+      const roleVal = role.value;
+      const taskVal = task.value;
+      const topicVal = topic.value;
+      const styleVal = style.value;
+      const constraintsVal = constraints.value;
+
+      const prompt = `
+Act as a ${roleVal}.
+Your task is to ${taskVal} ${topicVal}.
+Style: ${styleVal}.
+Constraints: ${constraintsVal || "None"}.
+      `.trim();
+
+      promptOutput.textContent = prompt;
+    }
+
+    function sendToChat() {
+      const prompt = promptOutput.textContent;
+      if (!prompt) return;
+
+      addMessage(prompt, "user");
+      botTyping(() => {
+        const response = getBotResponse(prompt);
+        addMessage(response, "bot");
+        showQuickReplies(["Example", "Interview", "Quiz"]);
+      });
+    }
+
+    function addMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = "message " + sender;
+      div.textContent = (sender === "user" ? "You: " : "Bot: ") + text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function botTyping(callback) {
+      typing.style.display = "block";
+      setTimeout(() => {
+        typing.style.display = "none";
+        callback();
+      }, 800);
+    }
+
+    function getBotResponse(prompt) {
+      prompt = prompt.toLowerCase();
+
+      if (botState.mode === "quiz") {
+        return "Quiz 🎯\nWhat is JavaScript mainly used for?\nA) Styling\nB) Logic\nC) Database";
+      }
+
+      if (prompt.includes("javascript")) {
+        return "JavaScript is used to make websites interactive.\n\nAsk for:\n• Example\n• Interview\n• Quiz";
+      }
+
+      return "I can help with JavaScript, HTML, CSS, and interview prep.";
+    }
+
+    function showQuickReplies(options) {
+      quickReplies.innerHTML = "";
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = () => {
+          addMessage(opt, "user");
+          botTyping(() => addMessage(getBotResponse(opt), "bot"));
+        };
+        quickReplies.appendChild(btn);
+      });
+    }
+
+    function setMode(mode) {
+      botState.mode = mode;
+      addMessage("Mode switched to " + mode, "bot");
+    }
+  </script>
+
+</body>
+</html>
